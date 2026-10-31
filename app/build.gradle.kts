@@ -25,8 +25,8 @@ android {
         applicationId = "com.kk4fvc.benshiradiocontrol"
         minSdk = 29
         targetSdk = 35
-        versionCode = 45
-        versionName = "1.4.1"
+        versionCode = 46
+        versionName = "1.4.2"
     }
 
     signingConfigs {

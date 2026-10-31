@@ -124,18 +124,15 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             combine(htStatus, settings) { st, s -> st to s }.collect { (st, s) ->
                 if (s == null) return@collect
-                val slot = when (st.channelId) {
-                    s.channelA -> "A"
-                    s.channelB -> "B"
-                    else -> return@collect
-                }
                 if (st.isSquelchOpen && !st.isInTx) {
+                    // While receiving, channelId is the receiving channel.
+                    val rxSlot = ActiveSlot.slotOfChannel(st.channelId, s) ?: return@collect
                     val rxChannel = channels.value.firstOrNull { it.channelId == st.channelId }
-                    if (_autoSwitchOnRx.value && rxChannel != null && !rxChannel.mute && slot != _activeSlot.value) {
-                        setActiveSlot(slot)
+                    if (_autoSwitchOnRx.value && rxChannel != null && !rxChannel.mute && rxSlot != _activeSlot.value) {
+                        setActiveSlot(rxSlot)
                     }
                 } else if (!st.isInRx && !st.isInTx) {
-                    _activeSlot.value = slot
+                    _activeSlot.value = ActiveSlot.of(st, s) ?: return@collect
                 }
             }
         }
@@ -287,11 +284,9 @@ class MainViewModel @Inject constructor(
     /** Switch the radio's active A/B slot via DO_PROG_FUNC(TOGGLE_AB_CH). */
     fun setActiveSlot(slot: String) {
         _activeSlot.value = slot
-        // Determine current active slot from htStatus — channelId matches channelA or channelB
         val s = settings.value ?: return
-        val currentIsA = radio.htStatus.value.channelId == s.channelA
-        val wantA = slot == "A"
-        if (wantA != currentIsA) {
+        val current = ActiveSlot.of(radio.htStatus.value, s)
+        if (current != null && current != slot) {
             radio.sendRaw(RadioCommands.doProgFunc(RadioCommands.PF_TOGGLE_AB_CH))
         }
     }
