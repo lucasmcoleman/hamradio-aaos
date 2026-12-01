@@ -4,6 +4,8 @@ Android Automotive OS (AAOS) app for controlling Benshi-protocol ham radios over
 
 Built for vehicle head units — large touch targets, driving-safe UX, landscape-only layout.
 
+![Benshi Radio Control home screen](screenshot.png)
+
 ## Supported Radios
 
 Any radio using the Benshi/GAIA protocol, including:
