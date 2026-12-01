@@ -13,3 +13,8 @@ app/build/
 
 # Gradle wrapper (large jar)
 gradle/wrapper/gradle-wrapper.jar
+
+# Local/tooling
+.claude/settings.local.json
+__pycache__/
+*.pyc
