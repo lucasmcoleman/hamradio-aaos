@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify Android SDK platform
+        run: |
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -f "$ANDROID_HOME/platforms/android-35/optional/android.car.jar"
+      - name: Install Gradle
+        shell: bash
+        run: |
+          version=8.13
+          archive="$RUNNER_TEMP/gradle-$version-bin.zip"
+          curl --fail --location --silent --show-error \
+            --output "$archive" "https://services.gradle.org/distributions/gradle-$version-bin.zip"
+          echo "20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  $archive" | sha256sum --check
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-$version/bin" >> "$GITHUB_PATH"
+      - name: Run JVM unit tests and build debug APK
+        run: |
+          # The release configuration expects a path even when only debug tasks run.
+          printf '%s\n' 'storeFile=unused-release-signing.keystore' > keystore.properties
+          gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
