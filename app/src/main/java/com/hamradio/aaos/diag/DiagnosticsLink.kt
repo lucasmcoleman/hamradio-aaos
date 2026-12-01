@@ -35,8 +35,9 @@ import javax.net.ssl.SSLSocket
 
 private const val TAG = "DiagLink"
 // The truck drops inbound connections, so the app dials out to this relay on the home LAN
-// (the chattr box). Overridable through radio_prefs "diag_relay_host" for emulator tests.
-private const val DEFAULT_RELAY_HOST = "192.168.0.33"
+// of your choosing. There is no built-in default: set radio_prefs "diag_relay_host" (also used
+// for emulator tests); with it unset the link refuses to start.
+private const val DEFAULT_RELAY_HOST = ""
 const val RELAY_TRUCK_PORT = 47391
 private const val AUTO_OFF_MS = 30 * 60_000L
 
@@ -75,6 +76,10 @@ object DiagnosticsLink {
             fingerprint = tls.fingerprint
             relayHost = app.getSharedPreferences("radio_prefs", Context.MODE_PRIVATE)
                 .getString("diag_relay_host", null) ?: DEFAULT_RELAY_HOST
+            if (relayHost.isBlank()) {
+                _status.value = Status.Failed("no relay host configured (set diag_relay_host)")
+                return
+            }
             val host = relayHost
             val source = DialOutSource(host, RELAY_TRUCK_PORT, wrap = { raw ->
                 (tls.context.socketFactory.createSocket(raw, host, RELAY_TRUCK_PORT, true) as SSLSocket).apply {
